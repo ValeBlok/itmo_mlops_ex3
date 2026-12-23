@@ -16,7 +16,7 @@ spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001}
       containers:
         - name: kb-mcp
-          image: valyadocker/line-kb-mcp:3
+          image: valyadocker/line-kb-mcp:4
           imagePullPolicy: IfNotPresent
           ports:
             - {name: http, containerPort: 8000}

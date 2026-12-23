@@ -32,7 +32,7 @@ spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001}
       containers:
         - name: portal
-          image: valyadocker/line-portal:4
+          image: valyadocker/line-portal:5
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef: {name: portal-config}

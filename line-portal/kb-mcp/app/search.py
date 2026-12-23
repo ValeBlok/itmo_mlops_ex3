@@ -11,6 +11,9 @@ SNIPPETS_PER_CARD = 3
 # веса колонок BM25: название, путь, заголовок секции, текст
 W_TITLE, W_PATH, W_SECTION, W_BODY = 4.0, 0.3, 3.0, 1.0
 PHRASE_WEIGHT = float(os.getenv("PHRASE_WEIGHT", "2.0"))
+# секции-разборы примеров: похожие слова и числа, но не само правило
+EXAMPLE_SECTIONS = {"ситуация на практике"}
+EXAMPLE_WEIGHT = float(os.getenv("EXAMPLE_WEIGHT", "0.6"))
 
 
 class KB:
@@ -76,6 +79,9 @@ class KB:
                     if r["chunk_id"] in scored:
                         scored[r["chunk_id"]]["score"] += PHRASE_WEIGHT * r["score"]
             generation = con.execute("SELECT value FROM meta WHERE key='generation'").fetchone()[0]
+        for d in scored.values():  # разборы примеров менее авторитетны, чем правила
+            if d["section_title"].strip().lower() in EXAMPLE_SECTIONS:
+                d["score"] *= EXAMPLE_WEIGHT
         rows = exact + sorted(scored.values(), key=lambda d: d["score"], reverse=True)
 
         # 3) несколько попаданий в один документ → одна карточка

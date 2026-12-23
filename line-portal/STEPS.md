@@ -16,10 +16,10 @@ Docker Desktop должен быть запущен, `docker login` уже сд�
 
 ```bash
 docker buildx build --platform linux/amd64 --progress=plain \
-  -f kb-mcp/Dockerfile -t valyadocker/line-kb-mcp:3 --push . 2>&1 | tee report/build-kb-mcp.log
+  -f kb-mcp/Dockerfile -t valyadocker/line-kb-mcp:4 --push . 2>&1 | tee report/build-kb-mcp.log
 
 docker buildx build --platform linux/amd64 \
-  -f portal/Dockerfile -t valyadocker/line-portal:4 --push .
+  -f portal/Dockerfile -t valyadocker/line-portal:5 --push .
 
 docker buildx build --platform linux/amd64 \
   -f cloud-mock/Dockerfile -t valyadocker/line-cloud-mock:1 --push .
@@ -189,7 +189,7 @@ kubectl -n itmo-student-05 top pods | tee report/top-pods.txt
 ```bash
 kubectl -n itmo-student-05 delete -f deploy/test-stand.yaml -f deploy/portal.yaml -f deploy/kb-mcp.yaml -f deploy/llm-local.yaml
 kubectl -n itmo-student-05 delete secret llm7 --ignore-not-found
-docker rmi valyadocker/line-kb-mcp:3 valyadocker/line-portal:4 valyadocker/line-cloud-mock:1
+docker rmi valyadocker/line-kb-mcp:4 valyadocker/line-portal:5 valyadocker/line-cloud-mock:1
 docker builder prune -a
 ```
 `llm-local.yaml` удаляет и PVC вместе с моделью — на Mac модели не было вовсе.

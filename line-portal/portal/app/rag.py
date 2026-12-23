@@ -51,14 +51,16 @@ def est(text: str) -> int:
 
 
 def select_excerpts(cards: list[dict], question: str) -> list[Excerpt]:
-    """2–4 отрывка: сначала лучший из каждой карточки, затем вторые. Внедрённые инструкции исключаются.
+    """2–4 отрывка: два лучших из самой релевантной карточки, затем лучший из каждой следующей,
+    затем вторые. Внедрённые инструкции исключаются.
     Не помещается в бюджет — отрывок выбрасывается целиком."""
     budget = config.CONTEXT_BUDGET - est(SYSTEM_PROMPT) - est(question) - 40
     rounds: list[list[tuple[dict, dict]]] = [[], []]
     for card in cards:
         clean = [s for s in card.get("snippets", []) if not s.get("injection")]
         for i, sn in enumerate(clean[:2]):
-            rounds[i].append((card, sn))
+            first_card = card is cards[0]
+            rounds[0 if first_card else i].append((card, sn))
     picked: list[Excerpt] = []
     for card, sn in rounds[0] + rounds[1]:
         if len(picked) >= config.MAX_EXCERPTS:

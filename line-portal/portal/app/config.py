@@ -28,7 +28,7 @@ MCP_TIMEOUT = _f("MCP_TIMEOUT", 3)
 
 MAX_TOKENS = int(os.getenv("MAX_TOKENS", "160"))
 CONTEXT_BUDGET = int(os.getenv("CONTEXT_BUDGET", "1500"))  # токенов на шаблон + вопрос + отрывки
-MAX_EXCERPTS = int(os.getenv("MAX_EXCERPTS", "4"))
+MAX_EXCERPTS = int(os.getenv("MAX_EXCERPTS", "5"))
 REQUIRE_CITATIONS = _b("REQUIRE_CITATIONS", True)
 
 # Паузы облака (секунды)

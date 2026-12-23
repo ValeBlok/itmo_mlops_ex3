@@ -1,5 +1,5 @@
 # Сборка из корня line-portal:
-#   docker buildx build --platform linux/amd64 -f portal/Dockerfile -t valyadocker/line-portal:4 --push .
+#   docker buildx build --platform linux/amd64 -f portal/Dockerfile -t valyadocker/line-portal:5 --push .
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
