@@ -1,0 +1,103 @@
+# Стенд испытаний: имитатор облака + второй экземпляр портала, у которого «облако» = cloud-mock.
+# Настоящий ключ llm7 сюда не передаётся. После испытаний: kubectl delete -f deploy/test-stand.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloud-mock
+  labels: {app: cloud-mock}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: cloud-mock}
+  template:
+    metadata:
+      labels: {app: cloud-mock}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001}
+      containers:
+        - name: cloud-mock
+          image: valyadocker/line-cloud-mock:1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8000}
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloud-mock
+spec:
+  type: ClusterIP
+  selector: {app: cloud-mock}
+  ports:
+    - {name: http, port: 8000, targetPort: http}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: portal-mock-config
+data:
+  INSTANCE: portal-mock
+  CLOUD_BASE_URL: http://cloud-mock:8000/v1
+  CLOUD_MODEL: mock
+  LLM7_API_KEY: mock-key-not-secret
+  LOCAL_BASE_URL: http://llm-local:11434/v1
+  LOCAL_MODEL: line-local
+  MCP_URL: http://kb-mcp:8000/mcp
+  CLOUD_MOCK_URL: http://cloud-mock:8000
+  ADMIN_ENABLED: "true"      # сброс паузы между сценариями (только на стенде)
+  PAUSE_ERROR: "10"          # укороченные паузы, чтобы демо не длилось полчаса
+  PAUSE_CONFIG: "10"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: portal-mock
+  labels: {app: portal-mock}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: portal-mock}
+  template:
+    metadata:
+      labels: {app: portal-mock}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001}
+      containers:
+        - name: portal
+          image: valyadocker/line-portal:4
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef: {name: portal-mock-config}
+          ports:
+            - {name: http, containerPort: 8000}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 300m, memory: 256Mi}
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: portal-mock
+spec:
+  type: ClusterIP
+  selector: {app: portal-mock}
+  ports:
+    - {name: http, port: 8000, targetPort: http}

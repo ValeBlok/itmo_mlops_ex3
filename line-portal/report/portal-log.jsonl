@@ -1,0 +1,30 @@
+HTTP Request: POST http://llm-local:11434/v1/chat/completions "HTTP/1.1 200 OK"
+{"svc": "portal-mock", "request_id": "3dd8fbe9b309", "event": "ask", "mcp_calls": 1, "cloud_calls": 0, "local_calls": 1, "index_generation": "20261223014612", "cards": 4, "context": ["B-05@1.2#s03", "P-03@1.3#s02", "P-02@1.2#s04", "B-06@1.0#s04"], "route": "local", "route_reason": "private_mode", "breaker": "closed", "t_mcp_ms": 213.0, "t_local_ms": 379.8, "t_total_ms": 593.1}
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 200 OK"
+Negotiated protocol version: 2025-11-25
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 202 Accepted"
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 200 OK"
+{"svc": "portal-mock", "request_id": "501d56114289", "event": "ask", "mcp_calls": 1, "cloud_calls": 0, "local_calls": 0, "index_generation": "20261223014612", "cards": 0, "context": [], "route": "search_only", "route_reason": "no_evidence", "breaker": "closed", "t_mcp_ms": 183.8, "t_total_ms": 184.0}
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 200 OK"
+Negotiated protocol version: 2025-11-25
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 202 Accepted"
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 200 OK"
+Negotiated protocol version: 2025-11-25
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 202 Accepted"
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 200 OK"
+Negotiated protocol version: 2025-11-25
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 202 Accepted"
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://cloud-mock:8000/v1/chat/completions "HTTP/1.1 503 Service Unavailable"
+{"svc": "portal-mock", "request_id": "3eb1c4d66a8b", "event": "ask", "mcp_calls": 1, "cloud_calls": 1, "local_calls": 1, "index_generation": "20261223014612", "cards": 4, "context": ["B-05@1.2#s03", "P-03@1.3#s02", "P-02@1.2#s04", "B-06@1.0#s04"], "cloud_status": 503, "retry_after_s": null, "route": "search_only", "route_reason": "cloud_server;local_network", "breaker": "open", "t_mcp_ms": 218.9, "t_cloud_ms": 11.4, "t_local_ms": 62.4, "t_total_ms": 293.1}
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 200 OK"
+Negotiated protocol version: 2025-11-25
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 202 Accepted"
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 200 OK"
+HTTP Request: POST http://kb-mcp:8000/mcp "HTTP/1.1 200 OK"

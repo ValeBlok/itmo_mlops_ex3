@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kb-mcp
+  labels: {app: kb-mcp}
+spec:
+  replicas: 1
+  strategy: {type: Recreate, rollingUpdate: null}
+  selector:
+    matchLabels: {app: kb-mcp}
+  template:
+    metadata:
+      labels: {app: kb-mcp}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001}
+      containers:
+        - name: kb-mcp
+          image: valyadocker/line-kb-mcp:3
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8000}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 300m, memory: 256Mi}
+          readinessProbe:            # индекс открывается
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kb-mcp
+spec:
+  type: ClusterIP
+  selector: {app: kb-mcp}
+  ports:
+    - {name: http, port: 8000, targetPort: http}

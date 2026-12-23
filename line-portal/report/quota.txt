@@ -1,0 +1,10 @@
+Name:                   student-budget
+Namespace:              itmo-student-05
+Resource                Used        Hard
+--------                ----        ----
+limits.cpu              2500m       2600m
+limits.memory           3288334336  4G
+requests.cpu            1075m       2600m
+requests.memory         2046820352  4G
+services.loadbalancers  0           0
+services.nodeports      0           0

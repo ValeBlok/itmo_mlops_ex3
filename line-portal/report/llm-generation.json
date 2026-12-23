@@ -1,0 +1,1 @@
+{"id":"chatcmpl-7PPXTABMGYYRAZL7VY6TAANPTX","object":"chat.completion","created":1797988241,"model":"line-local","system_fingerprint":"fp_ollama","choices":[{"index":0,"message":{"role":"assistant","content":"Белый"},"finish_reason":"stop"}],"usage":{"prompt_tokens":42,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens":4,"total_tokens":46}}

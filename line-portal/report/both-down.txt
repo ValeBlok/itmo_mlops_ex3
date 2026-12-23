@@ -1,0 +1,4 @@
+route: search_only
+reason: cloud_server;local_network
+answer: Ответ модели недоступен (cloud_server, local_network). Ниже — найденные фрагменты, проверьте их по ссылкам.
+documents: ['B-05@1.2', 'P-03@1.3', 'P-02@1.2', 'B-06@1.0']

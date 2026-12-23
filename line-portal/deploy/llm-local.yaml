@@ -1,0 +1,133 @@
+# Локальная модель на CPU: Ollama (CPU-образ) + Qwen2.5-1.5B-Instruct Q4_K_M, веса на PVC.
+# У подов нет выхода в интернет, поэтому GGUF копируется на диск вручную (kubectl cp) один раз.
+# initContainer ждёт файл, проверяет SHA-256 и регистрирует модель «line-local» в Ollama.
+# При следующих запусках модель уже на диске — ничего копировать не нужно.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: llm-models
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: llm-modelfile
+data:
+  Modelfile: |
+    FROM /root/.ollama/import/model.gguf
+    TEMPLATE """{{- range .Messages }}<|im_start|>{{ .Role }}
+    {{ .Content }}<|im_end|>
+    {{ end }}<|im_start|>assistant
+    """
+    PARAMETER stop "<|im_end|>"
+    PARAMETER stop "<|im_start|>"
+    PARAMETER num_ctx 2048
+    PARAMETER num_thread 2
+    PARAMETER temperature 0.1
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-local
+  labels: {app: llm-local}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: llm-local}
+  template:
+    metadata:
+      labels: {app: llm-local}
+    spec:
+      automountServiceAccountToken: false
+      initContainers:
+        - name: prepare-model
+          image: valyadocker/ollama-cpu:1
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -e
+              IMPORT=/root/.ollama/import
+              mkdir -p "$IMPORT"
+              ollama serve >/tmp/serve.log 2>&1 &
+              SERVE_PID=$!
+              for i in $(seq 1 60); do ollama list >/dev/null 2>&1 && break; sleep 2; done
+              if ollama list | grep -q "^${MODEL}"; then
+                echo "Модель ${MODEL} уже на диске — копировать ничего не нужно"
+              else
+                echo "Ждём файл модели. Скопируйте его командами из STEPS.md:"
+                echo "  kubectl cp <файл.gguf> itmo-student-05/<pod>:${IMPORT}/model.gguf -c prepare-model"
+                echo "  kubectl exec -n itmo-student-05 <pod> -c prepare-model -- touch ${IMPORT}/READY"
+                while [ ! -f "$IMPORT/READY" ]; do sleep 5; done
+                echo "=== SHA-256 файла модели ==="
+                sha256sum "$IMPORT/model.gguf"
+                ls -la "$IMPORT/model.gguf"
+                ollama create "${MODEL}" -f /config/Modelfile
+                rm -f "$IMPORT/model.gguf" "$IMPORT/READY"   # блоб уже скопирован в хранилище Ollama
+              fi
+              echo "=== ollama list (ID = digest модели) ==="
+              ollama list
+              ollama show "${MODEL}" || true
+              kill $SERVE_PID || true
+          env:
+            - {name: MODEL, value: "line-local"}
+            - {name: OLLAMA_HOST, value: "127.0.0.1:11434"}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          volumeMounts:
+            - {name: models, mountPath: /root/.ollama}
+            - {name: modelfile, mountPath: /config}
+      containers:
+        - name: ollama
+          image: valyadocker/ollama-cpu:1
+          imagePullPolicy: IfNotPresent
+          args: ["serve"]
+          env:
+            - {name: OLLAMA_HOST, value: "0.0.0.0:11434"}
+            - {name: OLLAMA_NUM_PARALLEL, value: "1"}      # один слот генерации
+            - {name: OLLAMA_MAX_QUEUE, value: "1"}         # одно место ожидания
+            - {name: OLLAMA_MAX_LOADED_MODELS, value: "1"}
+            - {name: OLLAMA_CONTEXT_LENGTH, value: "2048"}
+            - {name: OLLAMA_KEEP_ALIVE, value: "-1"}       # модель не выгружается из памяти
+            - {name: CUDA_VISIBLE_DEVICES, value: ""}      # только CPU
+          ports:
+            - {name: http, containerPort: 11434}
+          resources:
+            requests: {cpu: 750m, memory: 1536Mi}
+            limits: {cpu: 1500m, memory: 2304Mi}
+          startupProbe:
+            httpGet: {path: /api/tags, port: http}
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /api/tags, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /, port: http}
+            periodSeconds: 20
+            timeoutSeconds: 5
+          volumeMounts:
+            - {name: models, mountPath: /root/.ollama}
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: llm-models
+        - name: modelfile
+          configMap:
+            name: llm-modelfile
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: llm-local
+spec:
+  type: ClusterIP
+  selector: {app: llm-local}
+  ports:
+    - {name: http, port: 11434, targetPort: http}

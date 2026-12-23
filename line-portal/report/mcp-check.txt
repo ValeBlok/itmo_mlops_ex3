@@ -1,0 +1,154 @@
+
+=== initialize ===
+{
+  "server": "line-kb",
+  "protocol": "2025-11-25"
+}
+
+=== tools/list ===
+[
+  {
+    "name": "list_sections",
+    "inputSchema": {
+      "properties": {},
+      "title": "list_sectionsArguments",
+      "type": "object"
+    }
+  },
+  {
+    "name": "search_docs",
+    "inputSchema": {
+      "properties": {
+        "query": {
+          "title": "Query",
+          "type": "string"
+        },
+        "limit": {
+          "default": 5,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Path"
+        },
+        "statuses": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Statuses"
+        },
+        "doc_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Doc Id"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "title": "search_docsArguments",
+      "type": "object"
+    }
+  },
+  {
+    "name": "get_doc",
+    "inputSchema": {
+      "properties": {
+        "doc_id": {
+          "title": "Doc Id",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "doc_id",
+        "version"
+      ],
+      "title": "get_docArguments",
+      "type": "object"
+    }
+  }
+]
+
+=== tools/call search_docs (K01) ===
+{
+  "isError": false,
+  "cards": [
+    "M-05@2.0",
+    "M-04@1.2",
+    "B-01@1.2",
+    "B-04@1.1",
+    "P-01@1.4"
+  ]
+}
+K01 → M-05@2.0 в выдаче: True
+
+=== tools/call get_doc M-05 1.1 ===
+{
+  "isError": false,
+  "status": "Архив",
+  "title": "Лимиты закрытых каналов",
+  "sections": [
+    "s01",
+    "s02",
+    "s03",
+    "s04",
+    "s05"
+  ]
+}
+
+=== tools/call get_doc M-05 9.9 (ожидается ошибка) ===
+{
+  "isError": true,
+  "message": "Error executing tool get_doc: Редакция M-05@9.9 не найдена. Доступные редакции: 1.1, 2.0."
+}
+
+=== tools/call list_sections ===
+{
+  "sections": 6,
+  "subsections": 12,
+  "documents": 36,
+  "generation": "20261223000723"
+}
+
+ИТОГ: OK

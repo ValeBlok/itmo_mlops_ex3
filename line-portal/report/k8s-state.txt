@@ -1,0 +1,10 @@
+NAME                             READY   STATUS    RESTARTS   AGE
+pod/kb-mcp-656ffcc8f-l4pd5       1/1     Running   0          2m51s
+pod/llm-local-6b8678744d-6gsjb   1/1     Running   0          3m59s
+pod/portal-659b487f6b-rcp7l      1/1     Running   0          2m51s
+
+NAME                TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)     AGE
+service/hello       ClusterIP   10.98.90.13      <none>        80/TCP      14d
+service/kb-mcp      ClusterIP   10.108.177.130   <none>        8000/TCP    2m51s
+service/llm-local   ClusterIP   10.100.3.11      <none>        11434/TCP   61m
+service/portal      ClusterIP   10.103.27.73     <none>        8000/TCP    2m51s

@@ -1,0 +1,6 @@
+NAME                          CPU(cores)   MEMORY(bytes)   
+cloud-mock-75c67d6b7f-br4cz   3m           20Mi            
+kb-mcp-67d77b54c5-b4bcn       3m           45Mi            
+llm-local-5d67d8f48c-m2x99    1m           1262Mi          
+portal-565dd9bc7-5rz68        126m         40Mi            
+portal-mock-584cd977d-rmr2g   4m           40Mi            

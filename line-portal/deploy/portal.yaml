@@ -1,0 +1,64 @@
+# Основной портал: облако = настоящий llm7.io
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: portal-config
+data:
+  INSTANCE: portal
+  CLOUD_BASE_URL: https://api.llm7.io/v1
+  CLOUD_MODEL: default
+  LOCAL_BASE_URL: http://llm-local:11434/v1
+  LOCAL_MODEL: line-local
+  MCP_URL: http://kb-mcp:8000/mcp
+  CLOUD_TIMEOUT: "8"
+  LOCAL_TIMEOUT: "75"
+  MCP_TIMEOUT: "3"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: portal
+  labels: {app: portal}
+spec:
+  replicas: 1
+  strategy: {type: Recreate, rollingUpdate: null}
+  selector:
+    matchLabels: {app: portal}
+  template:
+    metadata:
+      labels: {app: portal}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001}
+      containers:
+        - name: portal
+          image: valyadocker/line-portal:4
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef: {name: portal-config}
+          env:
+            - name: LLM7_API_KEY          # если секрета нет — анонимный бесплатный доступ
+              valueFrom:
+                secretKeyRef: {name: llm7, key: LLM7_API_KEY, optional: true}
+          ports:
+            - {name: http, containerPort: 8000}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 300m, memory: 256Mi}
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: portal
+spec:
+  type: ClusterIP
+  selector: {app: portal}
+  ports:
+    - {name: http, port: 8000, targetPort: http}

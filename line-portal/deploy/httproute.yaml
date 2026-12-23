@@ -1,0 +1,17 @@
+# Необязательно: публикация портала по адресу https://portal.itmo-student-05.mlops.goctf.online
+# Перед применением подставьте имя и namespace существующего Gateway (спросить у преподавателя
+# или посмотреть: kubectl get gateway -A). Без этого файла портал открывается через port-forward.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: portal
+spec:
+  parentRefs:
+    - name: GATEWAY_NAME            # ← подставить
+      namespace: GATEWAY_NAMESPACE  # ← подставить
+  hostnames:
+    - portal.itmo-student-05.mlops.goctf.online
+  rules:
+    - backendRefs:
+        - name: portal
+          port: 8000

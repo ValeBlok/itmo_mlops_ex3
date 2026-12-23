@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Линия — база знаний</title>
+<style>
+  body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;margin:0;color:#1d1d1f;background:#f6f7f9}
+  header{background:#1f3b63;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center}
+  header small{opacity:.8}
+  main{display:grid;grid-template-columns:320px 1fr;gap:16px;padding:16px 20px}
+  .panel{background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  input[type=text]{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #ccc;border-radius:8px}
+  button{padding:8px 14px;border:0;border-radius:8px;background:#0b62d6;color:#fff;font-size:15px;cursor:pointer;margin-right:6px}
+  button.sec{background:#e4e8ee;color:#1d1d1f}
+  .filters{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0;font-size:14px;align-items:center}
+  select{padding:4px}
+  .card{border:1px solid #e3e6ea;border-radius:8px;padding:10px;margin:8px 0;background:#fff}
+  .card h4{margin:0 0 4px}
+  .meta{color:#666;font-size:13px}
+  .tag{display:inline-block;padding:1px 7px;border-radius:10px;background:#eef;font-size:12px;margin-right:4px}
+  .st-Архив{background:#fff3cd}.st-Черновик{background:#fde2e1}.st-Действует{background:#e3f6e8}
+  .route{display:inline-block;padding:3px 10px;border-radius:12px;color:#fff;font-weight:600}
+  .r-cloud{background:#1e8e3e}.r-local{background:#e37400}.r-search_only{background:#80868b}
+  .answer{white-space:pre-wrap;font-size:16px;line-height:1.45;margin:10px 0}
+  details{margin:2px 0} summary{cursor:pointer} .tree a{display:block;padding:2px 0 2px 14px;font-size:14px}
+  .muted{color:#888} .err{color:#b00020}
+</style>
+</head>
+<body>
+<header>
+  <div><b>«Линия»</b> — база знаний ЛираТех</div>
+  <small id="status">…</small>
+</header>
+<main>
+  <div class="panel tree">
+    <h3 style="margin-top:0">Разделы</h3>
+    <div id="tree" class="muted">загрузка…</div>
+  </div>
+  <div>
+    <div class="panel">
+      <input id="q" type="text" placeholder="Например: Почему комитет оставил прежний размер пилота?">
+      <div class="filters">
+        <label><input type="checkbox" id="archive"> архив</label>
+        <label><input type="checkbox" id="drafts"> черновики</label>
+        <label><input type="checkbox" id="private"> приватный режим (без облака)</label>
+        <label>подраздел <select id="path"><option value="">все</option></select></label>
+      </div>
+      <button onclick="doSearch()">Найти</button>
+      <button onclick="doAsk()">Спросить</button>
+      <button class="sec" onclick="loadStatus()">Обновить статус</button>
+    </div>
+    <div id="answer"></div>
+    <div id="results"></div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function filters() {
+  return {archive: $("archive").checked, drafts: $("drafts").checked, path: $("path").value || null,
+          private: $("private").checked};
+}
+
+async function fetchJSON(url, opts = {}) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 90000);  // общий таймаут ~90 с
+  try {
+    const r = await fetch(url, {...opts, signal: ctrl.signal});
+    const data = await r.json().catch(() => ({error: "Некорректный ответ сервера"}));
+    if (!r.ok && !data.route) throw new Error(data.error || ("HTTP " + r.status));
+    return data;
+  } finally { clearTimeout(timer); }
+}
+
+function cardHtml(c) {
+  return `<div class="card"><h4><a href="${esc(c.url)}" target="_blank">${esc(c.title)}</a></h4>
+    <div class="meta"><span class="tag">${esc(c.doc_id)}</span><span class="tag">v${esc(c.version)}</span>
+    <span class="tag st-${esc(c.status)}">${esc(c.status)}</span> ${esc(c.path)}</div>
+    <div>${esc(c.excerpt)}</div></div>`;
+}
+
+async function doSearch() {
+  const q = $("q").value.trim(); if (!q) return;
+  const f = filters();
+  const p = new URLSearchParams({q, archive: f.archive, drafts: f.drafts});
+  if (f.path) p.set("path", f.path);
+  $("answer").innerHTML = "";
+  $("results").innerHTML = '<p class="muted">поиск…</p>';
+  try {
+    const d = await fetchJSON("/api/search?" + p);
+    $("results").innerHTML = `<h3>Найдено: ${d.cards.length}</h3>` + (d.cards.map(cardHtml).join("") || '<p class="muted">ничего</p>');
+  } catch (e) { $("results").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+
+function linkify(answer, sources) {
+  const byN = Object.fromEntries(sources.map(s => [s.n, s]));
+  return esc(answer).replace(/\[(\d+)\]/g, (m, n) => byN[n] ? `<a href="${esc(byN[n].url)}" target="_blank">[${n}]</a>` : m);
+}
+
+async function doAsk() {
+  const q = $("q").value.trim(); if (!q) return;
+  $("results").innerHTML = "";
+  $("answer").innerHTML = '<div class="panel muted">думаю… (локальная модель на CPU может отвечать до минуты)</div>';
+  try {
+    const d = await fetchJSON("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"},
+                                           body: JSON.stringify({question: q, ...filters()})});
+    const src = (d.sources || []).map(s =>
+      `<li>[${s.n}] <a href="${esc(s.url)}" target="_blank">${esc(s.ref)}#${esc(s.anchor)}</a> — ${esc(s.title)},
+       «${esc(s.section_title)}» <span class="tag st-${esc(s.status)}">${esc(s.status)}</span></li>`).join("");
+    const ex = (d.excerpts || []).map(e =>
+      `<div class="card"><b>[${e.n}] <a href="${esc(e.url)}" target="_blank">${esc(e.ref)}#${esc(e.anchor)}</a></b>
+       <span class="tag st-${esc(e.status)}">${esc(e.status)}</span><div>${esc(e.text)}</div></div>`).join("");
+    const t = d.timings || {};
+    $("answer").innerHTML = `<div class="panel">
+      <span class="route r-${esc(d.route)}">${esc(d.route)}</span>
+      <span class="meta">причина: <b>${esc(d.route_reason || "—")}</b> · request_id ${esc(d.request_id)}
+       · ${esc(t.total_ms)} мс · вызовы: ${esc(JSON.stringify(d.calls || {}))}</span>
+      <div class="answer">${linkify(d.answer || "", d.sources || [])}</div>
+      ${src ? `<b>Источники</b><ul>${src}</ul>` : ""}${ex}</div>`;
+    if (d.cards && d.cards.length) $("results").innerHTML = "<h3>Карточки поиска</h3>" + d.cards.map(cardHtml).join("");
+    loadStatus();
+  } catch (e) { $("answer").innerHTML = `<div class="panel err">${esc(e.message)}</div>`; }
+}
+
+async function loadTree() {
+  try {
+    const d = await fetchJSON("/api/sections");
+    let html = "", opts = '<option value="">все</option>';
+    for (const s of d.sections) {
+      html += `<details><summary><b>${esc(s.title)}</b></summary>`;
+      for (const ss of s.subsections) {
+        opts += `<option value="${esc(ss.path)}">${esc(ss.path)}</option>`;
+        html += `<details style="margin-left:10px"><summary>${esc(ss.title)}</summary>` +
+          ss.documents.map(doc => `<a href="/docs/${esc(doc.doc_id)}/${esc(doc.version)}" target="_blank">
+            ${esc(doc.doc_id)}@${esc(doc.version)} ${esc(doc.title)} <span class="tag st-${esc(doc.status)}">${esc(doc.status)}</span></a>`).join("") +
+          "</details>";
+      }
+      html += "</details>";
+    }
+    $("tree").innerHTML = html; $("path").innerHTML = opts;
+  } catch (e) { $("tree").innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+}
+
+async function loadStatus() {
+  try {
+    const d = await fetchJSON("/api/status");
+    const c = d.cloud;
+    $("status").textContent = `${d.instance} · облако: ${c.state}${c.reason ? " (" + c.reason + ", ещё " + c.pause_left_s + " с)" : ""}` +
+      (c.config_error ? " · " + c.config_error : "") + ` · модель облака: ${c.model}`;
+  } catch (e) { $("status").textContent = "статус недоступен"; }
+}
+
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") doAsk(); });
+loadTree(); loadStatus();
+</script>
+</body>
+</html>

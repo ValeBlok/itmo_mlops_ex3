@@ -1,0 +1,23 @@
+Модель line-local уже на диске — копировать ничего не нужно
+=== ollama list (ID = digest модели) ===
+NAME                 ID              SIZE      MODIFIED      
+line-local:latest    2c45764942f1    1.1 GB    8 minutes ago    
+  Model
+    architecture        qwen2                 
+    parameters          1.8B                  
+    context length      32768                 
+    embedding length    1536                  
+    quantization        Q4_K_M                
+    template source     gguf_chat_template    
+
+  Capabilities
+    tools         
+    completion    
+
+  Parameters
+    num_ctx        2048              
+    num_thread     2                 
+    stop           "<|im_end|>"      
+    stop           "<|im_start|>"    
+    temperature    0.1               
+
