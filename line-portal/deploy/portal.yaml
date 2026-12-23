@@ -5,7 +5,7 @@ metadata:
   name: portal-config
 data:
   INSTANCE: portal
-  CLOUD_BASE_URL: https://api.llm7.io/v1
+  CLOUD_BASE_URL: https://llm.cs.petrsu.ru 
   CLOUD_MODEL: default
   LOCAL_BASE_URL: http://llm-local:11434/v1
   LOCAL_MODEL: line-local
